@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>オクトキャッチ！</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #0f172a;
+      --card: #111827;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Rounded Mplus 1c", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .game-shell {
+      width: min(960px, 95vw);
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 20px 24px;
+      box-shadow: 0 18px 30px rgba(15, 23, 42, 0.35);
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 2vw + 1rem, 2.4rem);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header p {
+      margin-top: 8px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .panel {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    }
+
+    .arena {
+      position: relative;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(14, 165, 233, 0.05));
+      border-radius: 24px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      min-height: 420px;
+      overflow: hidden;
+    }
+
+    .target {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f8fafc, #38bdf8 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 12px 20px rgba(56, 189, 248, 0.4);
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease-out;
+    }
+
+    .target:active {
+      transform: translate(-50%, -50%) scale(0.9);
+    }
+
+    .hud {
+      display: grid;
+      gap: 16px;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 18px;
+      padding: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      height: fit-content;
+    }
+
+    .stat {
+      background: rgba(30, 41, 59, 0.7);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+    }
+
+    .stat strong {
+      font-size: 1.2rem;
+    }
+
+    .controls {
+      display: grid;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 20px rgba(14, 165, 233, 0.3);
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: none;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+      box-shadow: none;
+    }
+
+    button:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+
+    .slider {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .message {
+      margin-top: 10px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .pop {
+      position: absolute;
+      font-size: 1rem;
+      color: var(--good);
+      font-weight: 700;
+      opacity: 0;
+      animation: pop 0.8s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes pop {
+      0% { transform: translateY(0); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-30px); opacity: 0; }
+    }
+
+    @media (max-width: 860px) {
+      .panel {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <header>
+      <h1>🎯 オクトキャッチ！</h1>
+      <p>動き回るオクトキャットをクリックしてスコアを稼ごう！制限時間は30秒。難易度スライダーでスピード調整もできます。</p>
+    </header>
+
+    <section class="panel">
+      <div class="arena" id="arena">
+        <div class="target" id="target" aria-label="オクトキャット">🐙</div>
+      </div>
+
+      <aside class="hud">
+        <div class="stat"><span>残り時間</span><strong id="time">30</strong></div>
+        <div class="stat"><span>スコア</span><strong id="score">0</strong></div>
+        <div class="stat"><span>ベスト</span><strong id="best">0</strong></div>
+
+        <div class="controls">
+          <button id="start">スタート</button>
+          <button id="pause" class="secondary" disabled>一時停止</button>
+          <button id="reset" class="secondary">リセット</button>
+        </div>
+
+        <label class="slider">
+          難易度 (速さ)
+          <input id="speed" type="range" min="1" max="5" value="3" />
+        </label>
+
+        <p class="message" id="message">クリックしてスタート！</p>
+      </aside>
+    </section>
+  </div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const target = document.getElementById("target");
+    const timeEl = document.getElementById("time");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const startBtn = document.getElementById("start");
+    const pauseBtn = document.getElementById("pause");
+    const resetBtn = document.getElementById("reset");
+    const speedInput = document.getElementById("speed");
+    const messageEl = document.getElementById("message");
+
+    let score = 0;
+    let timeLeft = 30;
+    let timerId = null;
+    let moveId = null;
+    let running = false;
+
+    const storageKey = "octocatch-best";
+
+    function loadBestScore() {
+      try {
+        return Number(localStorage.getItem(storageKey)) || 0;
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    function saveBestScore(value) {
+      try {
+        localStorage.setItem(storageKey, String(value));
+      } catch (error) {
+        // Ignore storage errors (e.g. privacy mode).
+      }
+    }
+
+    bestEl.textContent = loadBestScore();
+
+    const speedMap = {
+      1: 1500,
+      2: 1200,
+      3: 950,
+      4: 700,
+      5: 450,
+    };
+
+    function setMessage(text, tone = "normal") {
+      messageEl.textContent = text;
+      if (tone === "success") {
+        messageEl.style.color = "var(--good)";
+      } else if (tone === "warn") {
+        messageEl.style.color = "var(--warn)";
+      } else {
+        messageEl.style.color = "var(--muted)";
+      }
+    }
+
+    function moveTarget() {
+      const bounds = arena.getBoundingClientRect();
+      const size = target.offsetWidth;
+      if (bounds.width <= size || bounds.height <= size) {
+        return;
+      }
+      const x = Math.random() * (bounds.width - size) + size / 2;
+      const y = Math.random() * (bounds.height - size) + size / 2;
+      target.style.left = `${x}px`;
+      target.style.top = `${y}px`;
+    }
+
+    function popScore(x, y) {
+      const pop = document.createElement("div");
+      pop.className = "pop";
+      pop.textContent = "+1";
+      pop.style.left = `${x}px`;
+      pop.style.top = `${y}px`;
+      arena.appendChild(pop);
+      setTimeout(() => pop.remove(), 800);
+    }
+
+    function updateScore() {
+      score += 1;
+      scoreEl.textContent = score;
+      const rect = target.getBoundingClientRect();
+      popScore(rect.left - arena.getBoundingClientRect().left + 10, rect.top - arena.getBoundingClientRect().top + 10);
+    }
+
+    function startGame() {
+      if (running) return;
+      running = true;
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      speedInput.disabled = true;
+      target.style.display = "flex";
+      setMessage("追いかけろ！", "success");
+
+      moveTarget();
+      moveId = setInterval(moveTarget, speedMap[speedInput.value]);
+      timerId = setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function pauseGame() {
+      if (!running) return;
+      running = false;
+      clearInterval(timerId);
+      clearInterval(moveId);
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      speedInput.disabled = false;
+      setMessage("一時停止中", "warn");
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(timerId);
+      clearInterval(moveId);
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      speedInput.disabled = false;
+      target.style.display = "none";
+      if (score > Number(bestEl.textContent)) {
+        bestEl.textContent = score;
+        saveBestScore(score);
+        setMessage("新記録！おめでとう！", "success");
+      } else {
+        setMessage("お疲れさま！もう一回チャレンジ？");
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      timeLeft = 30;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      target.style.display = "none";
+      pauseGame();
+      setMessage("クリックしてスタート！");
+    }
+
+    target.addEventListener("click", () => {
+      if (!running) return;
+      updateScore();
+      moveTarget();
+    });
+
+    startBtn.addEventListener("click", startGame);
+    pauseBtn.addEventListener("click", pauseGame);
+    resetBtn.addEventListener("click", resetGame);
+
+    speedInput.addEventListener("input", () => {
+      if (running) {
+        clearInterval(moveId);
+        moveId = setInterval(moveTarget, speedMap[speedInput.value]);
+      }
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>
