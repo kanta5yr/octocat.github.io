@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>20個くっつけたゲームセンター</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif;
+      background: radial-gradient(circle at top, #2a2f4f, #111423 60%);
+      color: #f6f7ff;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2.3rem); }
+    .lead { opacity: .9; margin-bottom: 18px; }
+    .hud {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .pill {
+      background: #1e2441;
+      border: 1px solid #3c4570;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    }
+    .card {
+      background: linear-gradient(180deg, #20294b, #171d34);
+      border: 1px solid #3d4778;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 8px 18px rgba(0,0,0,.2);
+    }
+    .card h2 { font-size: 1.03rem; margin: 0 0 8px; }
+    .card p { min-height: 2.8em; margin: 0 0 10px; font-size: .92rem; opacity: .92; }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(90deg, #5f7cff, #7b5dff);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    .log {
+      margin-top: 18px;
+      background: #11172d;
+      border: 1px solid #33406a;
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: .9rem;
+    }
+    .log li { margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>🎮 20個ゲーム全部くっつけた！</h1>
+    <p class="lead">1ページで20種類のミニゲームを遊べるようにしました。勝つとポイントが増えます。</p>
+
+    <section class="hud">
+      <div class="pill">⭐ ポイント: <span id="score">0</span></div>
+      <div class="pill">🏁 クリア数: <span id="wins">0</span>/20</div>
+    </section>
+
+    <section id="games" class="grid"></section>
+
+    <ul id="log" class="log"></ul>
+  </main>
+
+  <script>
+    const state = { score: 0, wins: new Set() };
+    const scoreEl = document.getElementById("score");
+    const winsEl = document.getElementById("wins");
+    const logEl = document.getElementById("log");
+
+    const r = (n) => Math.floor(Math.random() * n);
+    const addLog = (msg) => {
+      const li = document.createElement("li");
+      li.textContent = msg;
+      logEl.prepend(li);
+    };
+
+    const finish = (id, ok, delta, message) => {
+      if (ok) state.wins.add(id);
+      state.score += delta;
+      scoreEl.textContent = state.score;
+      winsEl.textContent = `${state.wins.size}/20`;
+      addLog(`${ok ? "✅" : "❌"} ${message} (${delta >= 0 ? "+" : ""}${delta})`);
+    };
+
+    const games = [
+      { title: "1. 数当て", desc: "1〜5を当てる", run: () => {
+        const ans = r(5) + 1;
+        const guess = Number(prompt("1〜5の数字を入れてね"));
+        const ok = guess === ans;
+        finish(1, ok, ok ? 5 : -2, `数当て: 正解は${ans}`);
+      }},
+      { title: "2. じゃんけん", desc: "グー/チョキ/パー", run: () => {
+        const hand = ["グー", "チョキ", "パー"];
+        const you = prompt("グー / チョキ / パー");
+        const cpu = hand[r(3)];
+        const win = (you === "グー" && cpu === "チョキ") || (you === "チョキ" && cpu === "パー") || (you === "パー" && cpu === "グー");
+        const draw = you === cpu;
+        finish(2, win || draw, win ? 4 : draw ? 1 : -3, `じゃんけん: あなた${you || "?"} / CPU${cpu}`);
+      }},
+      { title: "3. コイントス", desc: "表か裏を当てる", run: () => {
+        const coin = r(2) ? "表" : "裏";
+        const you = prompt("表 or 裏");
+        const ok = you === coin;
+        finish(3, ok, ok ? 3 : -1, `コイン: ${coin}`);
+      }},
+      { title: "4. サイコロ高低", desc: "4以上ならHigh", run: () => {
+        const you = prompt("High / Low");
+        const dice = r(6) + 1;
+        const high = dice >= 4;
+        const ok = (you || "").toLowerCase() === (high ? "high" : "low");
+        finish(4, ok, ok ? 4 : -2, `サイコロ: ${dice}`);
+      }},
+      { title: "5. 偶数奇数", desc: "出る数字の偶奇を予想", run: () => {
+        const you = prompt("偶数 / 奇数");
+        const n = r(10) + 1;
+        const ok = (n % 2 === 0 && you === "偶数") || (n % 2 === 1 && you === "奇数");
+        finish(5, ok, ok ? 3 : -1, `数字: ${n}`);
+      }},
+      { title: "6. 計算クイズ", desc: "簡単な足し算", run: () => {
+        const a = r(20), b = r(20);
+        const you = Number(prompt(`${a} + ${b} = ?`));
+        const ok = you === a + b;
+        finish(6, ok, ok ? 5 : -2, `答えは ${a + b}`);
+      }},
+      { title: "7. 反射神経", desc: "OKが出たらEnter", run: async () => {
+        alert("OKが出るまで待ってね");
+        await new Promise(res => setTimeout(res, 1200 + r(2000)));
+        const t0 = performance.now();
+        prompt("OK! すぐEnterを押して！");
+        const ms = Math.round(performance.now() - t0);
+        const ok = ms < 1200;
+        finish(7, ok, ok ? 6 : -2, `反応速度 ${ms}ms`);
+      }},
+      { title: "8. 5秒ストップ", desc: "5秒ちょうどを狙う", run: async () => {
+        alert("Enterで開始、5秒と思ったらOK");
+        const t0 = performance.now();
+        prompt("5秒と思ったらEnter");
+        const sec = (performance.now() - t0) / 1000;
+        const diff = Math.abs(5 - sec);
+        const ok = diff < 0.8;
+        finish(8, ok, ok ? 6 : -2, `あなたの記録 ${sec.toFixed(2)}秒`);
+      }},
+      { title: "9. 逆さ読み", desc: "文字を逆に入力", run: () => {
+        const word = ["sakura", "rocket", "otter", "pixel"][r(4)];
+        const you = prompt(`${word} を逆から入力`);
+        const ok = you === word.split("").reverse().join("");
+        finish(9, ok, ok ? 6 : -2, `正解は ${word.split("").reverse().join("")}`);
+      }},
+      { title: "10. タイピング", desc: "cat を入力", run: () => {
+        const t0 = performance.now();
+        const you = prompt("cat と入力");
+        const ms = Math.round(performance.now() - t0);
+        const ok = you === "cat" && ms < 4000;
+        finish(10, ok, ok ? 5 : -2, `入力:${you || "(なし)"} / ${ms}ms`);
+      }},
+      { title: "11. 記憶数字", desc: "3桁を覚える", run: async () => {
+        const n = String(100 + r(900));
+        alert(`覚えて: ${n}`);
+        await new Promise(res => setTimeout(res, 1500));
+        const you = prompt("何番だった？");
+        const ok = you === n;
+        finish(11, ok, ok ? 7 : -3, `正解: ${n}`);
+      }},
+      { title: "12. 色当て", desc: "red/blue/green", run: () => {
+        const c = ["red", "blue", "green"][r(3)];
+        const you = prompt("red / blue / green");
+        const ok = you === c;
+        finish(12, ok, ok ? 4 : -1, `色は ${c}`);
+      }},
+      { title: "13. 温度当て", desc: "1〜100に近いほど勝ち", run: () => {
+        const target = r(100) + 1;
+        const you = Number(prompt("1〜100を入力"));
+        const diff = Math.abs(target - you);
+        const ok = diff <= 10;
+        finish(13, ok, ok ? 5 : -2, `目標:${target} 差:${diff}`);
+      }},
+      { title: "14. 宝箱", desc: "1〜3の宝箱", run: () => {
+        const good = r(3) + 1;
+        const you = Number(prompt("宝箱 1〜3 どれ？"));
+        const ok = you === good;
+        finish(14, ok, ok ? 5 : -2, `当たりは${good}`);
+      }},
+      { title: "15. 二択クイズ", desc: "富士山は高い？", run: () => {
+        const you = prompt("はい / いいえ");
+        const ok = you === "はい";
+        finish(15, ok, ok ? 2 : -1, "富士山は高い山です");
+      }},
+      { title: "16. FizzBuzz", desc: "15は何？", run: () => {
+        const you = prompt("15のFizzBuzzは？");
+        const ok = (you || "").toLowerCase() === "fizzbuzz";
+        finish(16, ok, ok ? 3 : -1, "正解は FizzBuzz");
+      }},
+      { title: "17. 10連打", desc: "Enter10回を急げ", run: () => {
+        alert("Enterを10回連打してね");
+        const t0 = performance.now();
+        for (let i = 0; i < 10; i++) prompt(`${i + 1}/10`);
+        const sec = (performance.now() - t0) / 1000;
+        const ok = sec < 12;
+        finish(17, ok, ok ? 7 : -3, `10連打 ${sec.toFixed(2)}秒`);
+      }},
+      { title: "18. スロット", desc: "777を狙え", run: () => {
+        const a = r(10), b = r(10), c = r(10);
+        const ok = a === 7 && b === 7 && c === 7;
+        finish(18, ok, ok ? 20 : 0, `結果: ${a}${b}${c}`);
+      }},
+      { title: "19. ミニBJ", desc: "Hit/Stand", run: () => {
+        let total = 10 + r(10);
+        const you = (prompt(`あなたの合計:${total} Hit or Stand`) || "").toLowerCase();
+        if (you === "hit") total += 1 + r(10);
+        const dealer = 15 + r(7);
+        const ok = total <= 21 && (dealer > 21 || total >= dealer);
+        finish(19, ok, ok ? 8 : -4, `あなた:${total} / ディーラー:${dealer}`);
+      }},
+      { title: "20. ボスバトル", desc: "攻撃1〜6を入力", run: () => {
+        const atk = Number(prompt("攻撃力 1〜6"));
+        const boss = r(6) + 1;
+        const ok = atk >= boss;
+        finish(20, ok, ok ? 10 : -5, `あなた:${atk} / ボス:${boss}`);
+      }},
+    ];
+
+    const gamesEl = document.getElementById("games");
+    games.forEach((g) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.innerHTML = `<h2>${g.title}</h2><p>${g.desc}</p><button>プレイ</button>`;
+      card.querySelector("button").addEventListener("click", g.run);
+      gamesEl.appendChild(card);
+    });
+
+    addLog("ゲームセンター準備完了！好きなミニゲームを押してね。");
+  </script>
+</body>
+</html>
